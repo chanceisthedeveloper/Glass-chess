@@ -1,0 +1,65 @@
+<html>
+        <head><title>Downloaded HTML</title></head>
+        <body>
+            <pre style="white-space: pre-wrap; word-wrap: break-word;">let isTransitioning = false;
+
+function enterGame() {
+  if (isTransitioning) return;
+  const val = document.getElementById("username-input").value.trim();
+  if (!/^[a-zA-Z0-9]{3,16}$/.test(val)) {
+    triggerSiteBanner("⚠️ Username must be 3–16 letters or numbers.");
+    return;
+  }
+  if (bannedPlayers.has(val.toLowerCase())) {
+    triggerSiteBanner("⛔ You are banned from this server.");
+    return;
+  }
+
+  isTransitioning = true;
+  username = val;
+  if (!onlinePlayers.includes(username)) onlinePlayers.unshift(username);
+
+  document.getElementById("nuke-btn").style.display = gameMode === "Chaos Chess" ? "inline-block" : "none";
+  updateBadges();
+  renderRoster();
+  resetBoard();
+  addMsg(`Welcome ${username}! You're in the game (${gameMode}). Queens are NORMAL.`, "sys");
+
+  const modal = document.getElementById("username-modal");
+  const app = document.getElementById("main-app");
+
+  // 1. Fade out username modal
+  modal.classList.add("closing");
+
+  // 2. Once modal finishes fading, reveal and animate the game board in
+  setTimeout(() => {
+    modal.style.display = "none";
+    app.classList.add("active-app");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        app.classList.add("visible-app");
+        isTransitioning = false;
+      });
+    });
+  }, 360);
+}
+
+function openLobby() {
+  if (isTransitioning) return;
+  isTransitioning = true;
+  const modal = document.getElementById("username-modal");
+  const app = document.getElementById("main-app");
+
+  app.classList.remove("visible-app");
+  setTimeout(() => {
+    app.classList.remove("active-app");
+    modal.style.display = "flex";
+    requestAnimationFrame(() => {
+      modal.classList.remove("closing");
+      isTransitioning = false;
+    });
+  }, 360);
+}
+</pre>
+        </body>
+    </html>
