@@ -232,100 +232,7 @@
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="nuke-btn" id="nuke-btn" onclick="triggerNuke()">☢️ NUKE</button>
           <button type="button" onclick="clearArrows()">🧹 Arrows</button>
-          <button type="button" onclick="flipBoard()">⇅ Flip</button>
-          <button type="button" onclick="resetBoard()">↻ Reset</button>
-          <button type="button" onclick="openTutorial()">❓ Guide</button>
-          <button type="button" onclick="showUsernamePopup()">👤 Name</button>
-        </div>
-      </div>
-
-      <div class="queue-bar" id="queue-bar">
-        <span id="queue-status">Ready to queue for Online PvP</span>
-        <button type="button" class="primary-btn" id="find-match-btn" onclick="toggleQueue()">🔍 Find Match</button>
-      </div>
-      <div class="status-bar">
-        <div><strong id="display-username">GuestPlayer</strong> <span class="badge" id="role-badge">PLAYER</span></div>
-        <span class="badge" id="move-rating-badge">📊 Move Rating: Ready</span>
-        <span class="badge" id="queen-badge">♕ Normal Queen</span>
-        <span id="turn-text">White's Turn</span>
-      </div>
-
-      <div class="board-wrap" id="board-wrap" oncontextmenu="event.preventDefault();">
-        <div class="board" id="board"></div>
-        <svg class="arrow-layer" id="arrow-layer" viewBox="0 0 800 800"></svg>
-        <div class="fx-layer" id="fx-layer"></div>
-      </div>
-    </div>
-
-    <div class="right-col">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong style="font-size:13px; color:#38bdf8;">📊 Last Match Game Review</strong>
-          <span class="badge" id="accuracy-badge">Accuracy: --%</span>
-        </div>
-        <div class="review-stats" id="review-stats">Play moves to generate your live Game Review!</div>
-        <div class="review-list" id="review-list"></div>
-      </div>
-
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <strong style="font-size:13px; color:#38bdf8;">👥 Friends & Duels</strong>
-          <span style="font-size:11px; opacity:0.8;" id="online-count">4 Online</span>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <input id="friend-input" type="text" maxlength="16" placeholder="Add friend username..." onkeydown="if(event.key==='Enter') addFriend()" style="flex:1;" />
-          <button type="button" class="primary-btn" onclick="addFriend()">+ Add</button>
-        </div>
-        <div class="friend-list" id="friend-list"></div>
-      </div>
-      <div class="card" id="auth-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <strong style="font-size:13px; color:#38bdf8;">🔐 Admin Auth</strong>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <input id="auth-input" type="password" placeholder="Enter auth code..." onkeydown="if(event.key==='Enter') checkAuth()" />
-          <button type="button" class="primary-btn" onclick="checkAuth()">Unlock</button>
-        </div>
-      </div>
-
-      <div class="card" id="admin-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <strong style="font-size:14px; color:#fde047;">🛡️ Admin Control Panel</strong>
-          <span class="badge op-badge">VERIFIED</span>
-        </div>
-        <div class="admin-row">
-          <input id="site-notify-input" type="text" placeholder="Site-wide notification..." onkeydown="if(event.key==='Enter') broadcastSiteNotice()" />
-          <button type="button" class="primary-btn" onclick="broadcastSiteNotice()">Notify</button>
-        </div>
-        <div class="admin-row">
-          <input id="target-username-input" type="text" placeholder="Target username..." />
-        </div>
-        <div class="admin-actions">
-          <button type="button" class="danger-btn" onclick="adminUserAction('ban')">Ban</button>
-          <button type="button" class="danger-btn" onclick="adminUserAction('kick')">Kick</button>
-          <button type="button" class="op-btn" onclick="adminUserAction('op')">Op</button>
-          <button type="button" class="op-btn" onclick="adminUserAction('deop')">De-Op</button>
-        </div>
-        <button type="button" class="op-btn" style="width:100%;" onclick="toggleOpQueens()">👑 Toggle OP Queens</button>
-        <div class="player-roster" id="player-roster"></div>
-      </div>
-
-      <div class="card chat-box">
-        <div class="quick-btns">
-          <button type="button" onclick="quickCmd('/opqueens')">/opqueens</button>
-          <button type="button" onclick="quickCmd('/party')">/party</button>
-          <button type="button" onclick="quickCmd('/coach')">/coach</button>
-          <button type="button" onclick="quickCmd('/help')">/help</button>
-        </div>
-        <div class="chat-log" id="chat-log"></div>
-        <form class="chat-form" onsubmit="event.preventDefault(); sendChat();">
-          <input id="chat-input" type="text" placeholder="Chat or run commands..." />
-          <button type="submit" class="primary-btn">Send</button>
-        </form>
-      </div>
-    </div>
-  </div>
-<script>
+     <script>
   const AUTH_SECRET = "chance made this";
   let username = "Guest" + Math.floor(100 + Math.random() * 899), gameMode = "Chaos Chess", isAdmin = false, opQueens = false, gameOver = false;
   const bannedPlayers = new Set(JSON.parse(localStorage.getItem("gcc_banned") || "[]"));
@@ -360,6 +267,7 @@
     };
     setInterval(() => channel.postMessage({ type: "presence", sender: username }), 2500);
   }
+
   updateBadges(); renderRoster(); renderFriends(); resetBoard(); renderGameReview(); startTutorialCountdown();
   addMsg("Welcome! Right-click & drag on the board to draw ChessKid arrows!", "sys");
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { cancelPremove(); clearArrows(); } });
@@ -501,14 +409,21 @@
     rb.classList.toggle("op-badge", isAdmin || opPlayers.has(username.toLowerCase()));
   }
   function renderRoster() { document.getElementById("player-roster").innerHTML = onlinePlayers.map(p => `<span class="roster-tag">${opPlayers.has(p.toLowerCase()) ? "⭐ " : ""}${p}</span>`).join(""); }
+
   function quickCmd(c) { document.getElementById("chat-input").value = c; sendChat(); }
   function sendChat() {
     const inp = document.getElementById("chat-input"), text = inp.value.trim();
     if (!text) return;
     inp.value = ""; addMsg(`${username}: ${text}`, "you");
-
-### Block 12 of 12 (Paste right below Block 11 — Ends with `</html>`)
-```html
+    const parts = text.split(/\s+/), cmd = parts[0].toLowerCase();
+    if (cmd === "/opqueens" || cmd === "/opqueen") toggleOpQueens(parts[1] === "on" ? true : parts[1] === "off" ? false : null);
+    else if (cmd === "/auth" && parts.length > 1) { document.getElementById("auth-input").value = parts.slice(1).join(" "); checkAuth(); }
+    else if (cmd === "/party") { const fx = document.getElementById("fx-layer"); fx.innerHTML = `<div class="party-overlay"></div><div class="disco-ball">🪩</div><div class="fx-banner">🕺 DISCO CHAOS! 💃</div>`; setTimeout(() => { fx.innerHTML = ""; }, 3200); }
+    else if (cmd === "/coach") addMsg("AI Coach: Right-click & drag to draw ChessKid arrows, and check your Accuracy % in Last Match Game Review!", "ai-coach");
+    else if (cmd === "/help") addMsg("Commands: /opqueens [on|off], /party, /coach", "sys");
+    else if (gameMode.includes("Google AI")) addMsg("Google AI: Every move is rated live—aim for 🌟 Brilliant and ✨ Best moves!", "ai-coach");
+  }
+  function addMsg(text, cls = "bot") { const log = document.getElementById("chat-log"), div = document.createElement("div"); div.className = `msg ${cls}`; div.textContent = text; log.appendChild(div); log.scrollTop = log.scrollHeight; }
   function triggerNuke() {
     if (gameOver) return;
     const fx = document.getElementById("fx-layer"); fx.innerHTML = `<div class="fx-banner" style="border-color:#ef4444;">☢️ TACTICAL NUKE!</div>`;
@@ -608,19 +523,6 @@
     if (gameOver) return;
     const clicked = board[r][c], isPassPlay = gameMode === "2-Player (Pass & Play)";
     if (!isPassPlay && turn !== myColor) {
-      if (selected && legalMoves.some(m => m.r === r && m.c === c)) { premove = { from: selected, to: { r, c } }; selected = null; legalMoves = []; return renderBoard(); }
-      if (clicked && clicked[0] === myColor) { premove = null; selected = { r, c }; legalMoves = getMoves(r, c, clicked, true); } else cancelPremove();
-      return renderBoard();
-    }
-    if (selected && legalMoves.some(m => m.r === r && m.c === c)) {
-      const fromSq = selected; movePiece(fromSq, { r, c }); selected = null; legalMoves = []; renderBoard();
-      if (pvpOpponent && channel) channel.postMessage({ type: "move", sender: username, target: pvpOpponent, from: fromSq, to: { r, c } });
-      if (!gameOver && !isPassPlay && turn !== myColor && (!pvpOpponent || ["CrystalKing","GlassKnight","AetherRook"].includes(pvpOpponent))) setTimeout(runBotTurn, 420);
-      return;
-    }
-    if (clicked && clicked[0] === turn) { selected = { r, c }; legalMoves = getMoves(r, c, clicked, false); } else { selected = null; legalMoves = []; }
-    renderBoard();
-  }
-  function movePiece(from, to) {
+
     const piece = board[from.r][from.c], captured = board[to.r][to.c];
     board[to.r][
