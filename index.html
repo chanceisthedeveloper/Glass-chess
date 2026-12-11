@@ -251,7 +251,7 @@
     </div>
   </div>
 <script>
-  const AUTH_SECRET = "chance made this";
+  const AUTH_SECRET = "GokunaGoat";
   let username = "Guest" + Math.floor(100 + Math.random() * 899), gameMode = "Chaos Chess", isAdmin = false, opQueens = false, gameOver = false;
   const bannedPlayers = new Set(JSON.parse(localStorage.getItem("gcc_banned") || "[]"));
   const opPlayers = new Set(JSON.parse(localStorage.getItem("gcc_ops") || "[]"));
@@ -557,3 +557,172 @@
     const piece = board[from.r][from.c], captured = board[to.r][to.c];
     board[to.r][to.c] = piece; board[from.r][from.c] = null;
     if (opQueens && piece[1] === "Q") for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const nr = to.r + dr, nc = to.c + dc; if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] && board[nr][nc][0] !== piece[0] && board[nr][nc][1] === "P") board[nr][nc] = null; }
+  function triggerNuke() {
+    if (gameOver) return;
+    const fx = document.getElementById("fx-layer"); fx.innerHTML = `<div class="fx-banner" style="border-color:#ef4444;">☢️ TACTICAL NUKE!</div>`;
+    for (let r = 2; r <= 5; r++) for (let c = 2; c <= 5; c++) if (board[r][c] && board[r][c][1] !== "K") board[r][c] = null;
+    renderBoard(); setTimeout(() => { fx.innerHTML = ""; }, 2000);
+  }
+  function resetBoard() {
+    if (matchHistory.length > 0) { lastMatchSummary = [...matchHistory]; localStorage.setItem("gcc_last_review", JSON.stringify(lastMatchSummary)); }
+    board = [["bR","bN","bB","bQ","bK","bB","bN","bR"],["bP","bP","bP","bP","bP","bP","bP","bP"],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],["wP","wP","wP","wP","wP","wP","wP","wP"],["wR","wN","wB","wQ","wK","wB","wN","wR"]];
+    turn = "w"; selected = null; legalMoves = []; premove = null; lastMoveInfo = null; gameOver = false; matchHistory = [];
+    clearArrows(); document.getElementById("fx-layer").innerHTML = ""; document.getElementById("move-rating-badge").textContent = "📊 Move Rating: Ready";
+    renderBoard(); renderGameReview();
+  }
+  function flipBoard() { document.getElementById("board").classList.toggle("flipped"); drawArrows(); }
+  function cancelPremove() { if (premove || (turn !== myColor && selected)) { premove = null; selected = null; legalMoves = []; renderBoard(); } }
+  function clearArrows() { arrows = []; highlightedSquares.clear(); drawArrows(); renderBoard(); }
+  function drawArrows() {
+    const svg = document.getElementById("arrow-layer"), flipped = document.getElementById("board").classList.contains("flipped");
+    const allArrows = [...arrows];
+    if (lastMoveInfo) allArrows.unshift({ from: lastMoveInfo.from, to: lastMoveInfo.to, color: lastMoveInfo.arrowColor, auto: true });
+    svg.innerHTML = `<defs>${allArrows.map((a, i) => `<marker id="ah-${i}" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto"><polygon points="0 0, 4 2, 0 4" fill="${a.color}" /></marker>`).join("")}</defs>` +
+      allArrows.map((a, i) => {
+        const c1 = flipped ? 7 - a.from.c : a.from.c, r1 = flipped ? 7 - a.from.r : a.from.r;
+        const c2 = flipped ? 7 - a.to.c : a.to.c, r2 = flipped ? 7 - a.to.r : a.to.r;
+        const x1 = c1 * 100 + 50, y1 = r1 * 100 + 50, x2 = c2 * 100 + 50, y2 = r2 * 100 + 50;
+        const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+        return `<line x1="${x1 + (dx/len)*16}" y1="${y1 + (dy/len)*16}" x2="${x2 - (dx/len)*22}" y2="${y2 - (dy/len)*22}" stroke="${a.color}" stroke-width="${a.auto ? 11 : 15}" stroke-linecap="round" opacity="${a.auto ? 0.65 : 0.88}" marker-end="url(#ah-${i})" />`;
+      }).join("");
+  }
+  function evaluateMove(piece, from, to, captured) {
+    const col = piece[0], opp = col === "w" ? "b" : "w";
+    const capVal = captured ? (PIECE_VAL[captured[1]] || 1) : 0, myVal = PIECE_VAL[piece[1]] || 1;
+    let attackedAfter = false;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if (board[r][c] && board[r][c][0] === opp && getMoves(r, c, board[r][c], false).some(m => m.r === to.r && m.c === to.c)) attackedAfter = true;
+    }
+    const centerBonus = (to.r >= 2 && to.r <= 5 && to.c >= 2 && to.c <= 5) ? 0.5 : 0;
+    if (captured && captured[1] === "K") return { label: "🌟 Brilliant!", icon: "!!", score: 100, arrowColor: "#22d3ee" };
+    if (attackedAfter && myVal > capVal + 2) return { label: "💥 Blunder", icon: "??", score: 20, arrowColor: "#ef4444" };
+    if (attackedAfter && myVal > capVal) return { label: "❌ Mistake", icon: "?", score: 45, arrowColor: "#f97316" };
+    if (capVal >= 3 && !attackedAfter) return { label: "🌟 Brilliant!", icon: "!!", score: 100, arrowColor: "#22d3ee" };
+    if (capVal > 0 || centerBonus > 0) return { label: "✨ Best Move", icon: "★", score: 92, arrowColor: "#34d399" };
+    if (piece[1] === "P" && (to.r === 0 || to.r === 7)) return { label: "🌟 Brilliant!", icon: "!!", score: 100, arrowColor: "#22d3ee" };
+    return { label: "👍 Good", icon: "✓", score: 78, arrowColor: "#fb923c" };
+  }
+  function renderGameReview() {
+    const data = matchHistory.length > 0 ? matchHistory : (lastMatchSummary || []);
+    const statsEl = document.getElementById("review-stats"), listEl = document.getElementById("review-list"), accEl = document.getElementById("accuracy-badge");
+    if (!data.length) { accEl.textContent = "Accuracy: --%"; statsEl.textContent = "Play moves to generate your live Game Review!"; listEl.innerHTML = ""; return; }
+    const avg = Math.round(data.reduce((s, m) => s + m.score, 0) / data.length);
+    accEl.textContent = `Accuracy: ${avg}%`;
+    const bril = data.filter(m => m.icon === "!!").length, best = data.filter(m => m.icon === "★").length, blun = data.filter(m => m.icon === "??" || m.icon === "?").length;
+    statsEl.innerHTML = `<span class="badge">🌟 ${bril}</span><span class="badge">✨ ${best}</span><span class="badge">👍 ${data.length - bril - best - blun}</span><span class="badge">💥 ${blun}</span>`;
+    listEl.innerHTML = data.slice().reverse().map(m => `<div><strong>${m.num}. ${m.notation}</strong> — ${m.label}</div>`).join("");
+  }
+  function isKingInCheck(color) {
+    let kr = -1, kc = -1;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] === color + "K") { kr = r; kc = c; }
+    if (kr === -1) return false;
+    const opp = color === "w" ? "b" : "w";
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if (board[r][c] && board[r][c][0] === opp && getMoves(r, c, board[r][c], false).some(m => m.r === kr && m.c === kc)) return true;
+    }
+    return false;
+  }
+  function renderBoard() {
+    const bEl = document.getElementById("board"); bEl.innerHTML = "";
+    const wChk = isKingInCheck("w"), bChk = isKingInCheck("b");
+    if (!gameOver) {
+      const chkTxt = (turn === "w" && wChk) || (turn === "b" && bChk) ? " ⚠️ CHECK!" : "";
+      document.getElementById("turn-text").textContent = (premove ? "⚡ Pre-Move Queued" : (turn === "w" ? "White's Turn" : "Black's Turn")) + chkTxt;
+    }
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const sq = document.createElement("div"); sq.className = `sq ${(r + c) % 2 === 0 ? "light" : "dark"}`;
+      if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
+      if (highlightedSquares.has(`${r},${c}`)) sq.classList.add("rclick-hl");
+      if ((board[r][c] === "wK" && wChk) || (board[r][c] === "bK" && bChk)) sq.classList.add("in-check");
+      if (premove && ((premove.from.r === r && premove.from.c === c) || (premove.to.r === r && premove.to.c === c))) sq.classList.add("premove-sq");
+      if (legalMoves.some(m => m.r === r && m.c === c)) { sq.classList.add("legal"); if (turn !== myColor) sq.classList.add("premove-target"); if (board[r][c]) sq.classList.add("capture"); }
+      const p = board[r][c];
+      if (p) { const s = document.createElement("span"); s.className = `piece ${p[0] === "w" ? "white-glass" : "black-glass"} ${opQueens && p[1] === "Q" ? "op-queen" : ""} ${lastMoveInfo && lastMoveInfo.to.r === r && lastMoveInfo.to.c === c ? "just-moved" : ""}`; s.textContent = SYMBOLS[p]; sq.appendChild(s); }
+      if (lastMoveInfo && lastMoveInfo.to.r === r && lastMoveInfo.to.c === c) { const tag = document.createElement("span"); tag.className = "move-tag"; tag.textContent = lastMoveInfo.icon; sq.appendChild(tag); }
+      sq.onmousedown = (e) => { if (e.button === 2) arrowDragStart = { r, c }; };
+      sq.onmouseup = (e) => {
+        if (e.button === 2 && arrowDragStart) {
+          if (arrowDragStart.r === r && arrowDragStart.c === c) { const k = `${r},${c}`; highlightedSquares.has(k) ? highlightedSquares.delete(k) : highlightedSquares.add(k); renderBoard(); }
+          else { arrows.push({ from: arrowDragStart, to: { r, c }, color: "#fb923c" }); drawArrows(); }
+          arrowDragStart = null;
+        }
+      };
+      sq.onclick = () => { if (arrows.length || highlightedSquares.size) { arrows = []; highlightedSquares.clear(); drawArrows(); } onSquareClick(r, c); };
+      bEl.appendChild(sq);
+    }
+    drawArrows();
+  }
+  function onSquareClick(r, c) {
+    if (gameOver) return;
+    const clicked = board[r][c], isPassPlay = gameMode === "2-Player (Pass & Play)";
+    if (!isPassPlay && turn !== myColor) {
+      if (selected && legalMoves.some(m => m.r === r && m.c === c)) { premove = { from: selected, to: { r, c } }; selected = null; legalMoves = []; return renderBoard(); }
+      if (clicked && clicked[0] === myColor) { premove = null; selected = { r, c }; legalMoves = getMoves(r, c, clicked, true); } else cancelPremove();
+      return renderBoard();
+    }
+    if (selected && legalMoves.some(m => m.r === r && m.c === c)) {
+      const fromSq = selected; movePiece(fromSq, { r, c }); selected = null; legalMoves = []; renderBoard();
+      if (pvpOpponent && channel) channel.postMessage({ type: "move", sender: username, target: pvpOpponent, from: fromSq, to: { r, c } });
+      if (!gameOver && !isPassPlay && turn !== myColor && (!pvpOpponent || ["CrystalKing","GlassKnight","AetherRook"].includes(pvpOpponent))) setTimeout(runBotTurn, 420);
+      return;
+    }
+    if (clicked && clicked[0] === turn) { selected = { r, c }; legalMoves = getMoves(r, c, clicked, false); } else { selected = null; legalMoves = []; }
+    renderBoard();
+  }
+  function movePiece(from, to) {
+    const piece = board[from.r][from.c], captured = board[to.r][to.c];
+    board[to.r][to.c] = piece; board[from.r][from.c] = null;
+    if (opQueens && piece[1] === "Q") for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const nr = to.r + dr, nc = to.c + dc; if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] && board[nr][nc][0] !== piece[0] && board[nr][nc][1] === "P") board[nr][nc] = null; }
+    if (piece === "wP" && to.r === 0) board[to.r][to.c] = "wQ";
+    if (piece === "bP" && to.r === 7) board[to.r][to.c] = "bQ";
+    const ev = evaluateMove(piece, from, to, captured);
+    lastMoveInfo = { from, to, icon: ev.icon, arrowColor: ev.arrowColor };
+    if (piece[0] === myColor || gameMode === "2-Player (Pass & Play)") {
+      const sqName = "abcdefgh"[to.c] + (8 - to.r);
+      matchHistory.push({ num: matchHistory.length + 1, notation: `${piece[1] === "P" ? "" : piece[1]}${captured ? "x" : ""}${sqName}`, label: ev.label, icon: ev.icon, score: ev.score });
+      lastMatchSummary = [...matchHistory]; localStorage.setItem("gcc_last_review", JSON.stringify(lastMatchSummary));
+      document.getElementById("move-rating-badge").textContent = ev.label;
+      renderGameReview();
+    }
+    if (captured && captured[1] === "K") { gameOver = true; premove = null; const w = piece[0] === "w" ? "White" : "Black"; document.getElementById("turn-text").textContent = `🏆 ${w} Wins!`; document.getElementById("fx-layer").innerHTML = `<div class="fx-banner">🏆 ${w.toUpperCase()} WINS!</div>`; return; }
+    turn = turn === "w" ? "b" : "w";
+    if (isKingInCheck(turn)) { const checkedSide = turn === "w" ? "White" : "Black"; triggerSiteBanner(`⚠️ CHECK! ${checkedSide}'s King is under attack!`); addMsg(`⚠️ CHECK on ${checkedSide}!`, "err"); }
+  }
+  function getMoves(r, c, piece, ignore = false) {
+    const color = piece[0], type = piece[1], moves = [], inB = (nr, nc) => nr >= 0 && nr < 8 && nc >= 0 && nc < 8;
+    const slide = (dirs, jumpOver = false) => dirs.forEach(([dr, dc]) => { let nr = r + dr, nc = c + dc; while (inB(nr, nc)) { if (!board[nr][nc]) moves.push({ r: nr, c: nc }); else { if (board[nr][nc][0] !== color || ignore) moves.push({ r: nr, c: nc }); if (!ignore && !jumpOver) break; } nr += dr; nc += dc; } });
+    const step = (offs) => offs.forEach(([dr, dc]) => { const nr = r + dr, nc = c + dc; if (inB(nr, nc) && (!board[nr][nc] || board[nr][nc][0] !== color || ignore)) moves.push({ r: nr, c: nc }); });
+    const rook = [[1,0],[-1,0],[0,1],[0,-1]], bish = [[1,1],[1,-1],[-1,1],[-1,-1]], kn = [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
+    if (type === "R") slide(rook, false); if (type === "B") slide(bish, false); if (type === "N") step(kn); if (type === "K") step([...rook, ...bish]);
+    if (type === "Q") { slide([...rook, ...bish], opQueens); if (opQueens) step(kn); }
+    if (type === "P") {
+      const dir = color === "w" ? -1 : 1, start = color === "w" ? 6 : 1;
+      const canStep1 = inB(r + dir, c) && (!board[r + dir][c] || (ignore && board[r + dir][c][0] !== color));
+      if (canStep1) { moves.push({ r: r + dir, c }); if (r === start && inB(r + 2 * dir, c) && (!board[r + 2 * dir][c] || (ignore && board[r + 2 * dir][c][0] !== color))) moves.push({ r: r + 2 * dir, c }); }
+      [-1, 1].forEach(dc => { const nr = r + dir, nc = c + dc; if (inB(nr, nc) && ((board[nr][nc] && board[nr][nc][0] !== color) || ignore)) moves.push({ r: nr, c: nc }); });
+    }
+    return moves;
+  }
+  function runQueuedPremove() {
+    const pm = premove; premove = null; const p = board[pm.from.r][pm.from.c];
+    if (p && p[0] === myColor && getMoves(pm.from.r, pm.from.c, p, false).some(m => m.r === pm.to.r && m.c === pm.to.c)) {
+      setTimeout(() => {
+        movePiece(pm.from, pm.to); renderBoard();
+        if (pvpOpponent && channel) channel.postMessage({ type: "move", sender: username, target: pvpOpponent, from: pm.from, to: pm.to });
+        if (!gameOver && turn !== myColor && (!pvpOpponent || ["CrystalKing","GlassKnight","AetherRook"].includes(pvpOpponent))) setTimeout(runBotTurn, 420);
+      }, 120);
+    } else renderBoard();
+  }
+  function runBotTurn() {
+    if (gameOver) return;
+    const all = [], botCol = myColor === "w" ? "b" : "w";
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] && board[r][c][0] === botCol) getMoves(r, c, board[r][c], false).forEach(to => all.push({ from: { r, c }, to, cap: !!board[to.r][to.c] }));
+    if (!all.length) return;
+    const caps = all.filter(m => m.cap);
+    const chosen = (gameMode !== "Easy Bot" && caps.length) ? caps[Math.floor(Math.random() * caps.length)] : all[Math.floor(Math.random() * all.length)];
+    movePiece(chosen.from, chosen.to); renderBoard();
+    if (!gameOver && premove && turn === myColor) runQueuedPremove();
+  }
+</script>
+</body>
+</html>
